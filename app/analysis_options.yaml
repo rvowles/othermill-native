@@ -1,0 +1,17 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - windows/**
+    - macos/**
+    - linux/**
+  language:
+    strict-casts: true
+
+linter:
+  rules:
+    - unawaited_futures
+
+formatter:
+  page_width: 100

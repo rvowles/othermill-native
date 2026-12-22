@@ -1,6 +1,6 @@
-.build/
-*.app/
+/Othermill.app/
 *.zip
 .DS_Store
-*.o
-*.d
+.dart_tool/
+build/
+/packages/othermill_core/bin/*.exe

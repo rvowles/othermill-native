@@ -23,9 +23,10 @@ The wire protocol implemented here was derived by:
 
 ## Extracted resource files
 
-`Sources/OthermillCore/Resources/NC/*.nc` (command templates) and
-`Sources/OthermillCore/Resources/Settings/*.json` (default feeds/speeds and
-laminate data) are small data files extracted from the vendor application and
+`packages/othermill_core/resources/nc/*.nc` (command templates) and
+`packages/othermill_core/resources/settings/*.json` (default feeds/speeds and
+laminate data), and the copy of both in
+`packages/othermill_core/lib/src/resources/resources.g.dart`, are small data files extracted from the vendor application and
 included **solely for interoperability** with hardware the user owns.
 
 If you are a copyright holder and object to their inclusion, open an issue and
