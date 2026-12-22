@@ -188,10 +188,15 @@ class Pcb2gcode {
       }
     }
 
-    unawaited(process.stdout.forEach(collect));
-    unawaited(process.stderr.forEach(collect));
+    final outputRead = Future.wait([
+      process.stdout.forEach(collect),
+      process.stderr.forEach(collect),
+    ]);
     final code = await process.exitCode;
     timer.cancel();
+    // The last output may come after the exit code, or never if something that
+    // pcb2gcode started still holds the pipe.
+    await outputRead.timeout(const Duration(seconds: 2), onTimeout: () => const []);
     if (stopped.isNotEmpty) return stopped;
     if (code == 0) return null;
     final text = utf8.decode(output, allowMalformed: true).trim();
