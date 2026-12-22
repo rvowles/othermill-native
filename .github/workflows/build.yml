@@ -1,0 +1,78 @@
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macos, runner: macos-latest }
+          - { name: windows, runner: windows-latest }
+          - { name: linux, runner: ubuntu-latest }
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      FLUTTER_VERSION: 3.50.3
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Flutter
+        run: |
+          git clone --quiet --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Install the Linux build tools
+        if: matrix.name == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev
+
+      - name: Test the core
+        working-directory: packages/othermill_core
+        run: |
+          dart pub get
+          dart format --output=none --set-exit-if-changed .
+          dart analyze --fatal-infos
+          dart test
+
+      - name: Test the app
+        working-directory: app
+        run: |
+          flutter pub get
+          dart format --output=none --set-exit-if-changed lib test tool
+          flutter analyze
+          flutter test
+
+      - name: Build
+        run: |
+          mkdir dist
+          (cd app && flutter build ${{ matrix.name }} --release)
+          (cd packages/othermill_core && dart compile exe bin/othermill.dart -o "$GITHUB_WORKSPACE/dist/othermill-cli${{ matrix.name == 'windows' && '.exe' || '' }}")
+          case ${{ matrix.name }} in
+            # Zipped here: an artifact would lose the links inside the app.
+            macos) ditto -c -k --keepParent app/build/macos/Build/Products/Release/Othermill.app dist/Othermill.app.zip ;;
+            windows) cp -r app/build/windows/x64/runner/Release dist/Othermill ;;
+            linux) tar -czf dist/Othermill.tar.gz -C app/build/linux/x64/release --transform 's/^bundle/Othermill/' bundle ;;
+          esac
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: othermill-${{ matrix.name }}
+          path: dist
+          if-no-files-found: error
